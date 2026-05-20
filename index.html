@@ -13,34 +13,100 @@
             font-family: Arial, sans-serif;
         }
 
-        .controls {
-            display: grid;
-            grid-template-columns: repeat(2, 220px);
+        h1 { margin-top: 0; }
+
+        h2 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+            margin: 20px 0 10px;
+        }
+
+        .canvas-size {
+            display: flex;
             gap: 12px;
-            margin-bottom: 20px;
+        }
+
+        .blocks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .block-item {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            background: #2a2a2a;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid #3a3a3a;
+        }
+
+        .block-num {
+            font-size: 13px;
+            color: #666;
+            min-width: 24px;
+            padding-bottom: 7px;
         }
 
         label {
             display: flex;
             flex-direction: column;
             gap: 4px;
-            font-size: 14px;
+            font-size: 13px;
+            color: #aaa;
         }
 
-        input {
-            padding: 6px;
-            font-size: 14px;
+        input[type=number],
+        input[type=text] {
+            width: 72px;
+            padding: 5px 6px;
+            font-size: 13px;
+            background: #333;
+            border: 1px solid #555;
+            color: white;
+            border-radius: 3px;
+        }
+
+        input[type=color] {
+            width: 48px;
+            height: 30px;
+            padding: 2px;
+            cursor: pointer;
+            border: 1px solid #555;
+            background: #333;
+            border-radius: 3px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
         }
 
         button {
-            padding: 10px;
+            padding: 8px 16px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
         }
 
+        button:hover { background: #444; }
+
+        button.danger { background: #4a1e1e; border-color: #7a3030; }
+        button.danger:hover { background: #5a2525; }
+
+        button.primary { background: #1a4f7a; border-color: #2a6faa; }
+        button.primary:hover { background: #1a5f8a; }
+
         canvas {
-            border: 1px solid #888;
-            background: black;
+            border: 1px solid #444;
             max-width: 100%;
         }
     </style>
@@ -49,47 +115,25 @@
 
 <h1>LED Wall Generator</h1>
 
-<div class='controls'>
-
+<h2>Canvas</h2>
+<div class='canvas-size'>
     <label>
         Width
-        <input id='width' type='number' value='576'>
+        <input id='canvasWidth' type='number' value='1920'>
     </label>
-
     <label>
         Height
-        <input id='height' type='number' value='936'>
+        <input id='canvasHeight' type='number' value='1080'>
     </label>
+</div>
 
-    <label>
-        X
-        <input id='x' type='number' value='370'>
-    </label>
+<h2>Blocks</h2>
+<div class='blocks-list' id='blocksList'></div>
 
-    <label>
-        Y
-        <input id='y' type='number' value='0'>
-    </label>
-
-    <label>
-        Center label
-        <input id='centerLabel' type='text' value='Center wall'>
-    </label>
-
-    <label>
-        Color 1
-        <input id='color1' type='color' value='#3f8080'>
-    </label>
-
-
-    <button onclick='generate()'>
-        Generate
-    </button>
-
-    <button onclick='download()'>
-        Download PNG
-    </button>
-
+<div class='actions'>
+    <button onclick='addBlock()'>+ Add Block</button>
+    <button class='primary' onclick='generate()'>Generate</button>
+    <button onclick='download()'>Download PNG</button>
 </div>
 
 <canvas id='canvas'></canvas>
@@ -97,6 +141,10 @@
 <script>
     const CELL_WIDTH = 72;
     const CELL_HEIGHT = 142;
+
+    let blocks = [
+        { width: 576, height: 936, x: 370, y: 0, color: '#3f8080', label: 'Center wall' }
+    ];
 
     function lighten(hex, amount) {
         const r = parseInt(hex.slice(1, 3), 16);
@@ -108,26 +156,82 @@
         return `rgb(${nr}, ${ng}, ${nb})`;
     }
 
+    function addBlock() {
+        readBlocks();
+        blocks.push({
+            width: 576,
+            height: 936,
+            x: 0,
+            y: 0,
+            color: '#3f8080',
+            label: 'Wall ' + (blocks.length + 1)
+        });
+        renderBlocksList();
+    }
+
+    function removeBlock(index) {
+        readBlocks();
+        blocks.splice(index, 1);
+        renderBlocksList();
+    }
+
+    function readBlocks() {
+        blocks = blocks.map((_, i) => ({
+            width:  Number(document.getElementById(`b${i}_width`).value),
+            height: Number(document.getElementById(`b${i}_height`).value),
+            x:      Number(document.getElementById(`b${i}_x`).value),
+            y:      Number(document.getElementById(`b${i}_y`).value),
+            color:  document.getElementById(`b${i}_color`).value,
+            label:  document.getElementById(`b${i}_label`).value,
+        }));
+    }
+
+    function renderBlocksList() {
+        const container = document.getElementById('blocksList');
+        container.innerHTML = blocks.map((b, i) => `
+            <div class='block-item'>
+                <span class='block-num'>#${i + 1}</span>
+                <label>Width  <input id='b${i}_width'  type='number' value='${b.width}'></label>
+                <label>Height <input id='b${i}_height' type='number' value='${b.height}'></label>
+                <label>X      <input id='b${i}_x'      type='number' value='${b.x}'></label>
+                <label>Y      <input id='b${i}_y'      type='number' value='${b.y}'></label>
+                <label>Label  <input id='b${i}_label'  type='text'   value='${b.label}' style='width:100px'></label>
+                <label>Color  <input id='b${i}_color'  type='color'  value='${b.color}'></label>
+                <button class='danger' onclick='removeBlock(${i})'>Remove</button>
+            </div>
+        `).join('');
+    }
+
     function generate() {
+        readBlocks();
 
-        const width = Number(document.getElementById('width').value);
-        const height = Number(document.getElementById('height').value);
-
-        const x = Number(document.getElementById('x').value);
-        const y = Number(document.getElementById('y').value);
-
-        const color1 = document.getElementById('color1').value;
-        const color2 = lighten(color1, 0.45);
-        const centerLabel = document.getElementById('centerLabel').value;
+        const canvasWidth  = Number(document.getElementById('canvasWidth').value);
+        const canvasHeight = Number(document.getElementById('canvasHeight').value);
 
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
 
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width  = canvasWidth;
+        canvas.height = canvasHeight;
 
+        ctx.fillStyle = '#111';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        blocks.forEach(block => drawBlock(ctx, block));
+    }
+
+    function drawBlock(ctx, block) {
+        const { width, height, x, y, color, label } = block;
+        const color2 = lighten(color, 0.45);
         const cols = Math.ceil(width / CELL_WIDTH);
         const rows = Math.ceil(height / CELL_HEIGHT);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.beginPath();
+        ctx.rect(0, 0, width, height);
+        ctx.clip();
 
         // background
         ctx.fillStyle = '#000';
@@ -135,167 +239,88 @@
 
         // checkerboard
         for (let row = 0; row < rows; row++) {
-
             for (let col = 0; col < cols; col++) {
-
-                const px = col * CELL_WIDTH;
-                const py = row * CELL_HEIGHT;
-
-                const isEven = (row + col) % 2 === 0;
-
-                ctx.fillStyle = isEven
-                    ? color1
-                    : color2;
-
-                ctx.fillRect(
-                    px,
-                    py,
-                    CELL_WIDTH,
-                    CELL_HEIGHT
-                );
+                ctx.fillStyle = (row + col) % 2 === 0 ? color : color2;
+                ctx.fillRect(col * CELL_WIDTH, row * CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT);
             }
         }
 
-        // diagonal lines
+        // diagonals
         ctx.strokeStyle = 'rgba(255,255,255,0.5)';
         ctx.lineWidth = 2;
+        ctx.setLineDash([]);
 
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(width, height);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(width, 0);
-        ctx.lineTo(0, height);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 0);     ctx.lineTo(width, height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(width, 0); ctx.lineTo(0, height);     ctx.stroke();
 
         // center circle
         ctx.beginPath();
-        ctx.arc(
-            width / 2,
-            height / 2,
-            Math.min(width, height) * 0.15,
-            0,
-            Math.PI * 2
-        );
-
+        ctx.arc(width / 2, height / 2, Math.min(width, height) * 0.15, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255,255,255,0.6)';
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // center lines
+        // center crosshair
         ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 1;
 
-        ctx.beginPath();
-        ctx.moveTo(0, height / 2);
-        ctx.lineTo(width, height / 2);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(width / 2, 0);
-        ctx.lineTo(width / 2, height);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, height / 2); ctx.lineTo(width, height / 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(width / 2, 0);  ctx.lineTo(width / 2, height); ctx.stroke();
 
         ctx.setLineDash([]);
 
-        // top left info
-        drawLabel(
-            ctx,
-            `X ${x}, Y ${y}`,
-            12,
-            28
-        );
+        // top-left: position info
+        drawLabel(ctx, `X ${x}, Y ${y}`, 12, 28);
 
         // center labels
-        drawCenterLabel(
-            ctx,
-            centerLabel,
-            width / 2,
-            height / 2 - 10
-        );
-
-        drawCenterLabel(
-            ctx,
-            `W ${width} X H ${height}`,
-            width / 2,
-            height / 2 + 28
-        );
+        drawCenterLabel(ctx, label, width / 2, height / 2 - 10);
+        drawCenterLabel(ctx, `W ${width} × H ${height}`, width / 2, height / 2 + 32);
 
         // bottom info
-        const bottomText =
-            `${cols} Columns X ${rows.toFixed(1)} Rows    ` +
-            `${cols * rows} Cabinets Total    ` +
-            `Resolution: ${width} x ${height}`;
-
-        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
         ctx.font = '12px Arial';
-
         ctx.fillText(
-            bottomText,
+            `${cols} cols × ${rows} rows    ${cols * rows} cabinets    ${width} × ${height}px`,
             10,
             height - 10
         );
+
+        ctx.restore();
     }
 
     function drawLabel(ctx, text, x, y) {
-
         ctx.font = '32px Arial';
-
-        const metrics = ctx.measureText(text);
-
+        const m = ctx.measureText(text);
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
-        ctx.fillRect(
-            x - 6,
-            y - 32,
-            metrics.width + 12,
-            40
-        );
-
+        ctx.fillRect(x - 6, y - 32, m.width + 12, 40);
         ctx.fillStyle = 'white';
         ctx.fillText(text, x, y);
     }
 
     function drawCenterLabel(ctx, text, x, y) {
-
         ctx.font = '36px Arial';
-
-        const metrics = ctx.measureText(text);
-
-        const paddingX = 16;
-        const paddingY = 10;
-
-        const boxWidth = metrics.width + paddingX * 2;
-        const boxHeight = 48;
-
+        const m = ctx.measureText(text);
+        const px = 16, boxH = 48;
+        const boxW = m.width + px * 2;
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
-
-        ctx.fillRect(
-            x - boxWidth / 2,
-            y - boxHeight / 2,
-            boxWidth,
-            boxHeight
-        );
-
+        ctx.fillRect(x - boxW / 2, y - boxH / 2, boxW, boxH);
         ctx.fillStyle = 'white';
-
-        ctx.fillText(
-            text,
-            x - metrics.width / 2,
-            y + 12
-        );
+        ctx.fillText(text, x - m.width / 2, y + 12);
     }
 
     function download() {
+        readBlocks();
         const canvas = document.getElementById('canvas');
-        const width = document.getElementById('width').value;
-        const height = document.getElementById('height').value;
+        const w = document.getElementById('canvasWidth').value;
+        const h = document.getElementById('canvasHeight').value;
         const a = document.createElement('a');
-        a.download = `led-wall-${width}x${height}.png`;
+        a.download = `led-composition-${w}x${h}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
     }
 
+    renderBlocksList();
     generate();
 </script>
 
